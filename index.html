@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRUDENCE</title>
+    <style>
+        /* ============================================
+       CUSTOM FONTS
+       ============================================ */
+        @font-face {
+            font-family: "Bebas";
+            src: url('./fonts/bebas.otf');
+        }
+
+        /* ============================================
+       BASE STYLES
+       ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Bebas", sans-serif;
+            overflow: hidden;
+        }
+
+        #main-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #bg-video, #video-container {
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+        }
+
+        /* ============================================
+       COUNTDOWN POSITIONING - EASY TO ADJUST!
+
+       Modify these CSS variables to move the countdown:
+       - Use 'auto' to disable a direction
+       - Adjust percentages or vh/vw units as needed
+       ============================================ */
+        :root {
+            /* Main countdown position */
+            --time-top: auto;
+            --time-bottom: 23%;
+            --time-left: auto;
+            --time-right: 5%;
+            --time-transform: auto;
+
+            --weather-top: auto;
+            --weather-bottom: 5%;
+            --weather-left: auto;
+            --weather-right: 7.5%;
+            --weather-transform: auto;
+
+            /* Font sizes */
+            --time-size: 32vh;
+            --time-period-size: 16vh;
+            --weather-degrees-size: 20vh;
+            
+            /* Colors - Christmas themed */
+            --time-color: #000;
+            --time-shadow: 0;
+            /* --time-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); */
+
+            --weather-color: #000;
+            --weather-shadow: 0;
+            /* --weather-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); */
+        }
+
+        /* ============================================
+       DISPLAY STYLES
+       ============================================ */
+        #time-container{
+            position: fixed;
+            top: var(--time-top);
+            bottom: var(--time-bottom);
+            left: var(--time-left);
+            right: var(--time-right);
+            transform: var(--time-transform);
+
+            display: flex;
+            gap: 3vw;
+            z-index: 100;
+
+            color: var(--time-color);
+            text-shadow: var(--time-shadow);
+            text-align: center;
+        }
+
+        #time-item {
+            display: flex;
+            align-items: baseline;
+        }
+
+        #time-text {
+            font-size: var(--time-size);
+            text-transform: uppercase;
+            font-weight: bold;
+            color: var(--time-color);
+        }
+
+        #time-period {
+            font-size: var(--time-period-size);
+            text-transform: uppercase;
+            font-weight: bold;
+            color: var(--time-color);
+        }
+
+        #weather-container {
+            position: fixed;
+            top: var(--weather-top);
+            bottom: var(--weather-bottom);
+            left: var(--weather-left);
+            right: var(--weather-right);
+            transform: var(--weather-transform);
+
+            display: flex;
+            gap: 3vw;
+            z-index: 100;
+
+            color: var(--weather-color);
+            text-shadow: var(--weather-shadow);
+            text-align: center;
+        }
+
+        #weather-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #weather-degrees {
+            font-family: "Bebas", sans-serif;
+            font-size: var(--weather-degrees-size);
+            text-transform: uppercase;
+            font-weight: bold;
+            color: var(--weather-color);
+        }
+
+        /* ============================================
+       RESPONSIVE STYLES PER SCREEN SIZE
+       Adjust countdown position for each video size
+       ============================================ */
+        /* 768x320 (Wide Display) */
+        .size-768x320 {
+            --weather-top: 42%;
+            --weather-right: 11%;
+            /* 2% = almost touching the edge */
+            --weather-left: auto;
+            --weather-transform: none;
+
+            --weather-icon-size: 21vh;
+            --weather-degrees-size: 5.5vh;
+        }
+
+        .size-768x320 #countdown {
+            justify-content: flex-end;
+            gap: 2vw;   
+        }
+    </style>
+</head>
+
+<body>
+    <div id="main-container">
+        <!-- Time display -->
+        <div id="time-container">
+            <div id="time-item">
+                <span id="time-text"></span> <span id="time-period"></span>
+            </div>
+        </div>
+
+        <!-- Weather display -->
+        <div id="weather-container">
+            <div id="weather-item">
+                <span id="weather-degrees"></span>
+            </div>
+        </div>
+
+        <!-- Background Image -->
+        <div
+            class="video-container"
+        >
+            <video
+                id="bg-video"
+                src="./media/video/quito.mp4"
+                autoplay
+                loop
+                muted
+            ></video>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Get URL parameters for screen size
+            // const urlParams = new URLSearchParams(window.location.search);
+            // const targetWidth = parseInt(urlParams.get('width')) || window.innerWidth;
+            // const targetHeight = parseInt(urlParams.get('height')) || window.innerHeight;
+
+            // ============================================
+            // HTML ELEMENTS
+            // ============================================
+            const timeEl = document.getElementById('time-text');
+            const timePeriodEl = document.getElementById('time-period');
+            const weatherDegreesEl = document.getElementById('weather-degrees');
+
+            // ============================================
+            // HELPER FUNCTIONS
+            // ============================================
+
+            // fetch weather data from api
+            const fetchWeather = async () => {
+                // const coord = await fetch(`https://apialacooh.alacoohecuador.com/playlist/panel/1`);
+                // const resp = await coord.json()
+                // console.log(
+                //     resp.data[0].point.coordinates
+                // ) 
+
+                const [long, lat] = [-0.15817149006332287, -78.48400324232799] // fetched from panel id 1 above
+                const response = await fetch(`https://weatherstation.alacoohperu.pe/api/clima/${long}/${lat}`);
+                const respAux = await response.json();
+
+                const temperature = respAux.data.main.temp.toString().split('.')[0]
+                const description = respAux.data.weather[0].description
+
+                return {
+                    temperature,
+                    description,
+                }
+            }
+
+            // set time
+            const setTime = () => {
+                const formatter = new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'America/Guayaquil',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+
+                const parts = formatter.formatToParts(new Date());
+
+                const hour = parts.find(p => p.type === 'hour')?.value;
+                const minute = parts.find(p => p.type === 'minute')?.value;
+                const dayPeriod = parts.find(p => p.type === 'dayPeriod')?.value;
+
+                timeEl.innerText = `${hour}:${minute}`;
+                timePeriodEl.innerText = dayPeriod?.toUpperCase();
+            };
+
+            // set temperature
+            const setTemperature = (temp) => {
+                weatherDegreesEl.innerText = temp + "°";
+            }
+
+            // ===========================
+            // MAIN PROCESS
+            // ===========================
+            // set time
+
+            // set weather data
+            const { temperature, description, } = await fetchWeather()
+            setTemperature(temperature)
+            setTime()
+        });
+    </script>
+
+</body>
+
+</html>
